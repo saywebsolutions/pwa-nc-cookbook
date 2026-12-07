@@ -23,17 +23,37 @@ export class RecipeDetail extends LitElement {
       margin-bottom: 2rem;
     }
     .recipe-header img {
-      width: 100%;
-      height: 300px;
-      object-fit: cover;
       border-radius: 8px;
       margin-bottom: 1rem;
+      max-width: 100%;
+      max-height: 300px;
     }
     .recipe-meta {
       display: flex;
       gap: 2rem;
       margin: 1rem 0;
       color: #666;
+    }
+    .recipe-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+    .recipe-tags a {
+      text-decoration: none;
+    }
+    .recipe-tags sl-tag {
+      cursor: pointer;
+      --sl-color-neutral-400: var(--sl-color-neutral-200);
+    }
+    .recipe-tags sl-tag:hover {
+      --sl-color-neutral-400: var(--sl-color-neutral-300);
+    }
+    .category-tag {
+      --sl-color-primary-50: var(--sl-color-sky-50);
+      --sl-color-primary-100: var(--sl-color-sky-100);
+      --sl-color-primary-200: var(--sl-color-sky-200);
     }
     .ingredients, .instructions {
       margin-bottom: 2rem;
@@ -79,12 +99,13 @@ export class RecipeDetail extends LitElement {
       console.error(error);
     } finally {
       this.isLoading = false;
+      console.log('Recipe loaded:', this.recipe);
     }
   }
 
   private async fetchImage() {
     try {
-      const response = await fetch(`${ApiConfig.apiUrl}/api/v1/recipes/${this.recipeId}/image`, {
+      const response = await fetch(`${ApiConfig.apiUrl}/api/v1/recipes/${this.recipeId}/image?size=full`, {
         headers: {
           'Authorization': `Basic ${ApiConfig.apiToken}`
         },
@@ -102,7 +123,6 @@ export class RecipeDetail extends LitElement {
 
   render() {
     return html`
-      <app-header></app-header>
       <main>
         ${!ApiConfig.apiUrl || !ApiConfig.apiToken ? html`
           <p>Please configure API settings first</p>
@@ -131,12 +151,29 @@ export class RecipeDetail extends LitElement {
                   <span>Serves: ${this.recipe.recipeYield}</span>
                 ` : ''}
               </div>
+
+              <div class="recipe-tags">
+                ${this.recipe.recipeCategory ? html`
+                  <a href="/category/${encodeURIComponent(this.recipe.recipeCategory)}">
+                    <sl-tag variant="primary" class="category-tag" size="small">
+                      ${this.recipe.recipeCategory}
+                    </sl-tag>
+                  </a>
+                ` : ''}
+                ${this.recipe.keywords?.split(',').map((keyword: string) => html`
+                  <a href="/tag/${encodeURIComponent(keyword.trim())}">
+                    <sl-tag variant="neutral" size="small">
+                      ${keyword.trim()}
+                    </sl-tag>
+                  </a>
+                `)}
+              </div>
             </div>
 
             <div class="ingredients">
               <h2>Ingredients</h2>
               <ul>
-                ${this.recipe.recipeIngredient?.map(ingredient => html`
+                ${this.recipe.recipeIngredient?.map((ingredient: string) => html`
                   <li>${ingredient}</li>
                 `)}
               </ul>
@@ -145,7 +182,7 @@ export class RecipeDetail extends LitElement {
             <div class="instructions">
               <h2>Instructions</h2>
               <ol>
-                ${this.recipe.resipeInstructions?.map(step => html`
+                ${this.recipe.recipeInstructions?.map((step: string) => html`
                   <li>${step}</li>
                 `)}
               </ol>

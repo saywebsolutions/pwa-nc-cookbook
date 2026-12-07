@@ -7,6 +7,7 @@ import '@shoelace-style/shoelace/dist/components/icon/icon.js';
 import '@shoelace-style/shoelace/dist/components/dialog/dialog.js';
 import '@shoelace-style/shoelace/dist/components/input/input.js';
 import '@shoelace-style/shoelace/dist/components/tag/tag.js';
+import type { SlAlert } from '@shoelace-style/shoelace';
 
 @customElement('app-header')
 export class AppHeader extends LitElement {
@@ -157,7 +158,7 @@ export class AppHeader extends LitElement {
       closable: true,
       duration: 3000,
       innerHTML: message
-    });
+    }) as SlAlert;
 
     document.body.append(alert);
     alert.toast();
@@ -196,6 +197,11 @@ export class AppHeader extends LitElement {
           </div>
         </div>
         <div class="right-section">
+          <sl-icon
+            name="plus-lg"
+            class="search-icon"
+            @click=${() => window.location.href = '/create'}
+          ></sl-icon>
           <sl-icon
             name="search"
             class="search-icon"

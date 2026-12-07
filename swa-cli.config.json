@@ -4,9 +4,11 @@
     "pwa-nc-cookbook": {
       "appLocation": ".",
       "outputLocation": "dist",
-      "appBuildCommand": "npm run build --if-present",
-      "run": "npm start",
-      "appDevserverUrl": "http://localhost:3000"
+      "appBuildCommand": "npm run build",
+      "run": "npm run dev",
+      "appDevserverUrl": "http://localhost:5173",
+      "appName": "pwa-nc-cookbook",
+      "resourceGroup": "pwa-nc-cookbook-rg"
     }
   }
 }

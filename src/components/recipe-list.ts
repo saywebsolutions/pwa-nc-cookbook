@@ -1,7 +1,5 @@
 import { LitElement, css, html } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
-import { styles } from '../styles/shared-styles';
-import { resolveRouterPath } from '../router';
 import { ApiConfig } from '../utils/api-config';
 
 @customElement('recipe-list')
@@ -84,7 +82,7 @@ export class RecipeList extends LitElement {
 
   private async fetchRecipeImage(recipeId: string) {
     try {
-      const response = await fetch(`${ApiConfig.apiUrl}/api/v1/recipes/${recipeId}/image`, {
+      const response = await fetch(`${ApiConfig.apiUrl}/api/v1/recipes/${recipeId}/image?size=thumb`, {
         headers: {
           'Authorization': `Basic ${ApiConfig.apiToken}`
         },

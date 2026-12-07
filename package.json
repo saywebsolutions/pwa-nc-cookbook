@@ -24,6 +24,7 @@
     "workbox-precaching": "^7.3.0"
   },
   "devDependencies": {
+    "@azure/static-web-apps-cli": "^2.0.3",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
     "vite-plugin-pwa": "^0.20.5"

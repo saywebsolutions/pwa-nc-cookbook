@@ -12,17 +12,27 @@ import { lazy } from '@thepassle/app-tools/router/plugins/lazy.js';
 // @ts-ignore
 import { title } from '@thepassle/app-tools/router/plugins/title.js';
 
+import './components/app-header.js';
 import './pages/app-home.js';
 import './pages/search-results';
+import './pages/tag-recipes';
+import './pages/recipe-create.js';
 
 const baseURL: string = (import.meta as any).env.BASE_URL;
+
+function baseLayout(content: unknown) {
+  return html`
+    <app-header></app-header>
+    ${content}
+  `;
+}
 
 export const router = new Router({
     routes: [
       {
         path: resolveRouterPath(),
         title: 'Home',
-        render: () => html`<app-home></app-home>`
+        render: () => baseLayout(html`<app-home></app-home>`)
       },
       {
         path: resolveRouterPath('about'),
@@ -30,7 +40,7 @@ export const router = new Router({
         plugins: [
           lazy(() => import('./pages/app-about/app-about.js')),
         ],
-        render: () => html`<app-about></app-about>`
+        render: () => baseLayout(html`<app-about></app-about>`)
       },
       {
         path: resolveRouterPath('recipe/:id'),
@@ -38,12 +48,27 @@ export const router = new Router({
         plugins: [
           lazy(() => import('./pages/recipe-detail.js')),
         ],
-        render: ({ params }) => html`<recipe-detail .recipeId=${params.id}></recipe-detail>`
+        render: ({ params }) => baseLayout(html`<recipe-detail .recipeId=${params.id}></recipe-detail>`)
       },
       {
         path: '/search/:query',
         title: 'Search',
-        render: ({ params }) => html`<search-results .query=${params.query}></search-results>`
+        render: ({ params }) => baseLayout(html`<search-results .query=${params.query}></search-results>`)
+      },
+      {
+        path: '/category/:category',
+        title: 'Category',
+        render: ({ params }) => baseLayout(html`<search-results .query=${`category:${params.category}`}></search-results>`)
+      },
+      {
+        path: '/tag/:tag',
+        title: 'Tag',
+        render: ({ params }) => baseLayout(html`<tag-recipes .tag=${params.tag}></tag-recipes>`)
+      },
+      {
+        path: '/create',
+        title: 'Create Recipe',
+        render: () => baseLayout(html`<recipe-create></recipe-create>`)
       }
     ]
   });

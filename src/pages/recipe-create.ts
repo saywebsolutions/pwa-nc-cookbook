@@ -1,0 +1,92 @@
+import { LitElement, html, css } from 'lit';
+import { customElement, state } from 'lit/decorators.js';
+import { ApiConfig } from '../utils/api-config';
+
+import '@shoelace-style/shoelace/dist/components/textarea/textarea.js';
+import '@shoelace-style/shoelace/dist/components/button/button.js';
+import '@shoelace-style/shoelace/dist/components/alert/alert.js';
+
+@customElement('recipe-create')
+export class RecipeCreate extends LitElement {
+  @state() private apiReady = false;
+
+  static styles = css`
+    :host {
+      display: block;
+      padding: 1rem;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    sl-textarea {
+      margin-bottom: 1rem;
+    }
+    .response {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: var(--sl-color-neutral-50);
+      border-radius: var(--sl-border-radius-medium);
+      white-space: pre-wrap;
+    }
+  `;
+
+  async firstUpdated() {
+    await ApiConfig.load();
+    this.apiReady = true;
+  }
+
+  private async handleSubmit() {
+    const textarea = this.shadowRoot?.querySelector('sl-textarea');
+    if (!textarea || !this.apiReady) return;
+
+    if (!ApiConfig.apiUrl || !ApiConfig.apiToken) {
+      const responseEl = this.shadowRoot?.querySelector('.response');
+      if (responseEl) {
+        responseEl.textContent = 'Error: API not configured. Please check your settings.';
+      }
+      return;
+    }
+
+    try {
+      const jsonData = JSON.parse(textarea.value);
+      const response = await fetch(`${ApiConfig.apiUrl}/api/v1/recipes`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Basic ${ApiConfig.apiToken}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(jsonData),
+        mode: 'cors',
+        credentials: 'omit'
+      });
+
+      const responseData = await response.text();
+      const responseEl = this.shadowRoot?.querySelector('.response');
+      if (responseEl) {
+        responseEl.textContent = responseData;
+      }
+    } catch (error) {
+      const responseEl = this.shadowRoot?.querySelector('.response');
+      if (responseEl) {
+        responseEl.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    }
+  }
+
+  render() {
+    return html`
+      <div class="container">
+        <h2>Create Recipe</h2>
+        <sl-textarea
+          rows="20"
+          placeholder="Paste recipe JSON here..."
+          resize="vertical"
+        ></sl-textarea>
+        <sl-button variant="primary" @click=${this.handleSubmit}>Submit</sl-button>
+        <div class="response"></div>
+      </div>
+    `;
+  }
+}

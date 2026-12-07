@@ -34,6 +34,20 @@ With it you get an app that:
 
 and all with just a few button clicks 😊.
 
+## Hosting
+
+Trying Azure Static Web Apps: https://learn.microsoft.com/en-us/shows/deploy-websites-to-the-cloud-with-azure-static-web-apps/
+
+### Deploy
+
+`az login`
+`az account show`
+`az group create -n pwa-nc-cookbook -l centralus --query "properties.provisioningState"`
+`az staticwebapp create -n pwa-nc-cookbook-site -g pwa-nc-cookbook --query "defaultHostname"`
+`npx swa build`
+`npx swa login --resource-group pwa-nc-cookbook --app-name pwa-nc-cookbook-site
+`npx swa deploy --env production`
+
 ## Notes
 
 Need to get images working; right now the api receipe image endpoint is throwing an exception in NC and just returning the default PNG. Need to debug that on the nextcloud side more.

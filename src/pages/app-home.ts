@@ -6,7 +6,6 @@ import '@shoelace-style/shoelace/dist/components/spinner/spinner.js';
 
 import { styles } from '../styles/shared-styles';
 import '../components/recipe-list';
-import '../components/app-header';
 
 @customElement('app-home')
 export class AppHome extends LitElement {
@@ -33,7 +32,6 @@ export class AppHome extends LitElement {
 
   render() {
     return html`
-      <app-header></app-header>
       <main>
         <recipe-list
           @fetch-error=${(e: CustomEvent) => {

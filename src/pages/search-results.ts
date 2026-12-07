@@ -77,7 +77,6 @@ export class SearchResults extends LitElement {
 
   render() {
     return html`
-      <app-header></app-header>
       <main>
         <h2>Search Results for "${decodeURIComponent(this.query || '')}"</h2>
         ${this.isLoading ? html`
