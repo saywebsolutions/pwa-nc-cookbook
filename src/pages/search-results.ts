@@ -1,7 +1,8 @@
 import { LitElement, css, html } from 'lit';
-import { property, customElement } from 'lit/decorators.js';
+import { property, customElement, state } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
 import { resolveRouterPath } from '../utils/paths';
+import { settingsPrompt, settingsPromptStyles } from '../components/settings-prompt';
 
 @customElement('search-results')
 export class SearchResults extends LitElement {
@@ -9,8 +10,9 @@ export class SearchResults extends LitElement {
   @property() results: any[] = [];
   @property() isLoading = true;
   @property() error = '';
+  @state() configured = false;
 
-  static styles = css`
+  static styles = [settingsPromptStyles, css`
     :host {
       display: block;
     }
@@ -46,10 +48,19 @@ export class SearchResults extends LitElement {
     h2 {
       margin: 0 0 1rem 0;
     }
-  `;
+  `];
+
+  connectedCallback() {
+    super.connectedCallback();
+    ApiConfig.load();
+    this.configured = ApiConfig.isConfigured();
+  }
 
   async firstUpdated() {
-    await ApiConfig.load();
+    if (!this.configured) {
+      this.isLoading = false;
+      return;
+    }
     await this.searchRecipes();
   }
 
@@ -80,7 +91,7 @@ export class SearchResults extends LitElement {
     return html`
       <main>
         <h2>Search Results for "${this.query || ''}"</h2>
-        ${this.isLoading ? html`
+        ${!this.configured ? settingsPrompt() : this.isLoading ? html`
           <sl-spinner></sl-spinner>
         ` : this.error ? html`
           <p>${this.error}</p>

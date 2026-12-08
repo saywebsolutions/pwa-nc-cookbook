@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/pages/tag-recipes';
 import type { TagRecipes } from '../src/pages/tag-recipes';
+import { SETTINGS_PROMPT_TEXT } from '../src/components/settings-prompt';
 import {
   API_URL,
   TOKEN,
+  clearApi,
   configureApi,
   findCall,
   headersOf,
@@ -133,5 +135,39 @@ describe('tag-recipes served from a folder', () => {
     await vi.waitFor(() => expect(cards(el)).toHaveLength(2));
 
     expect(cards(el).map((c) => c.href)).toEqual(['/pwa-nc-cookbook/recipe/1', '/pwa-nc-cookbook/recipe/2']);
+  });
+});
+
+describe('tag-recipes without settings', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    clearApi();
+  });
+  afterEach(resetDom);
+
+  it('shows the settings prompt and calls no server', async () => {
+    const fetchMock = mockFetch({});
+    const el = await mount<TagRecipes>('tag-recipes', { tag: 'easy' });
+    await el.updateComplete;
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(shadow(el).querySelector('.setup-prompt')?.textContent?.trim()).toBe(SETTINGS_PROMPT_TEXT);
+    expect(shadow(el).querySelector('sl-spinner')).toBeNull();
+    expect(text(el)).not.toContain('Failed to load recipes');
+  });
+
+  it.each([
+    ['address', '', TOKEN],
+    ['token', API_URL, ''],
+  ])('shows the settings prompt when only the %s is missing', async (_name, url, token) => {
+    configureApi(url, token);
+    const fetchMock = mockFetch({});
+    const el = await mount<TagRecipes>('tag-recipes', { tag: 'easy' });
+    await el.updateComplete;
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(shadow(el).querySelector('.setup-prompt')?.textContent?.trim()).toBe(SETTINGS_PROMPT_TEXT);
+    expect(shadow(el).querySelector('sl-spinner')).toBeNull();
   });
 });

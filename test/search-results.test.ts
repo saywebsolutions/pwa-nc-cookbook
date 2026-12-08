@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/pages/search-results';
 import type { SearchResults } from '../src/pages/search-results';
+import { SETTINGS_PROMPT_TEXT } from '../src/components/settings-prompt';
 import {
   API_URL,
   TOKEN,
+  clearApi,
   configureApi,
   findCall,
   headersOf,
@@ -124,5 +126,37 @@ describe('search-results served from a folder', () => {
     await vi.waitFor(() => expect(cards(el)).toHaveLength(2));
 
     expect(cards(el).map((c) => c.href)).toEqual(['/pwa-nc-cookbook/recipe/1', '/pwa-nc-cookbook/recipe/2']);
+  });
+});
+
+describe('search-results without settings', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    clearApi();
+  });
+  afterEach(resetDom);
+
+  it.each([
+    ['a search', 'soup'],
+    ['a category', 'category:Soups'],
+  ])('shows the settings prompt and calls no server for %s', async (_name, query) => {
+    const fetchMock = mockFetch({});
+    const el = await mount<SearchResults>('search-results', { query });
+    await el.updateComplete;
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(shadow(el).querySelector('.setup-prompt')?.textContent?.trim()).toBe(SETTINGS_PROMPT_TEXT);
+    expect(shadow(el).querySelector('sl-spinner')).toBeNull();
+    expect(text(el)).not.toContain('Failed to search recipes');
+  });
+
+  it('shows the settings prompt when only the token is missing', async () => {
+    configureApi(API_URL, '');
+    const fetchMock = mockFetch({});
+    const el = await mount<SearchResults>('search-results', { query: 'soup' });
+    await el.updateComplete;
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(shadow(el).querySelector('.setup-prompt')?.textContent?.trim()).toBe(SETTINGS_PROMPT_TEXT);
   });
 });

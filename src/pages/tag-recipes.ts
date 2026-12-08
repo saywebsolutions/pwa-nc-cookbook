@@ -1,7 +1,8 @@
 import { LitElement, css, html } from 'lit';
-import { property, customElement } from 'lit/decorators.js';
+import { property, customElement, state } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
 import { resolveRouterPath } from '../utils/paths';
+import { settingsPrompt, settingsPromptStyles } from '../components/settings-prompt';
 
 @customElement('tag-recipes')
 export class TagRecipes extends LitElement {
@@ -9,8 +10,9 @@ export class TagRecipes extends LitElement {
   @property() recipes: any[] = [];
   @property() isLoading = true;
   @property() error = '';
+  @state() configured = false;
 
-  static styles = css`
+  static styles = [settingsPromptStyles, css`
     :host {
       display: block;
     }
@@ -52,10 +54,19 @@ export class TagRecipes extends LitElement {
       color: var(--sl-color-neutral-600);
       font-size: var(--sl-font-size-small);
     }
-  `;
+  `];
+
+  connectedCallback() {
+    super.connectedCallback();
+    ApiConfig.load();
+    this.configured = ApiConfig.isConfigured();
+  }
 
   async firstUpdated() {
-    await ApiConfig.load();
+    if (!this.configured) {
+      this.isLoading = false;
+      return;
+    }
     await this.fetchTagRecipes();
   }
 
@@ -102,7 +113,7 @@ export class TagRecipes extends LitElement {
           <sl-tag variant="neutral" size="large">${this.tag}</sl-tag>
         </h1>
 
-        ${this.isLoading ? html`
+        ${!this.configured ? settingsPrompt() : this.isLoading ? html`
           <sl-spinner></sl-spinner>
         ` : this.error ? html`
           <p>${this.error}</p>

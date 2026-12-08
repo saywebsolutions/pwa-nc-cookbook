@@ -10,6 +10,11 @@ export class ApiConfig {
     return this._apiToken;
   }
 
+  /** True only when both the server address and the token are set. */
+  static isConfigured(): boolean {
+    return !!this._apiUrl && !!this._apiToken;
+  }
+
   static load(): void {
     this._apiUrl = localStorage.getItem('nextcloud-api-url') || '';
     this._apiToken = localStorage.getItem('nextcloud-api-token') || '';

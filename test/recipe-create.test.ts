@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/pages/recipe-create';
 import type { RecipeCreate } from '../src/pages/recipe-create';
+import { SETTINGS_PROMPT_TEXT } from '../src/components/settings-prompt';
 import {
   API_URL,
   TOKEN,
@@ -94,15 +95,25 @@ describe('recipe-create', () => {
     expect(fetchMock.mock.calls.some(([input]) => String(input) === CREATE_URL)).toBe(false);
   });
 
-  it('shows a settings hint and sends nothing when no settings are saved', async () => {
+  it('shows the form when settings are saved', async () => {
+    mockFetch({});
+    const el = await mountCreate();
+
+    expect(shadow(el).querySelector('sl-textarea')).not.toBeNull();
+    expect(shadow(el).querySelector('sl-button')).not.toBeNull();
+    expect(shadow(el).querySelector('.setup-prompt')).toBeNull();
+  });
+
+  it('shows the settings prompt instead of the form and sends nothing when no settings are saved', async () => {
     clearApi();
     const fetchMock = mockFetch({});
     const el = await mountCreate();
-    await submit(el, RECIPE_JSON);
-    await vi.waitFor(() =>
-      expect(responseText(el)).toBe('Error: API not configured. Please check your settings.')
-    );
+    await el.updateComplete;
 
-    expect(fetchMock.mock.calls.some(([input]) => String(input).endsWith('/api/v1/recipes'))).toBe(false);
+    expect(shadow(el).querySelector('h2')?.textContent).toBe('Create Recipe');
+    expect(shadow(el).querySelector('.setup-prompt')?.textContent?.trim()).toBe(SETTINGS_PROMPT_TEXT);
+    expect(shadow(el).querySelector('sl-textarea')).toBeNull();
+    expect(shadow(el).querySelector('sl-button')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

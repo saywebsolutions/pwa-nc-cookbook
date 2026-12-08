@@ -1,6 +1,7 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, state } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
+import { settingsPrompt, settingsPromptStyles } from '../components/settings-prompt';
 
 import '@shoelace-style/shoelace/dist/components/textarea/textarea.js';
 import '@shoelace-style/shoelace/dist/components/button/button.js';
@@ -9,8 +10,9 @@ import '@shoelace-style/shoelace/dist/components/alert/alert.js';
 @customElement('recipe-create')
 export class RecipeCreate extends LitElement {
   @state() private apiReady = false;
+  @state() configured = false;
 
-  static styles = css`
+  static styles = [settingsPromptStyles, css`
     :host {
       display: block;
       padding: 1rem;
@@ -29,10 +31,15 @@ export class RecipeCreate extends LitElement {
       border-radius: var(--sl-border-radius-medium);
       white-space: pre-wrap;
     }
-  `;
+  `];
+
+  connectedCallback() {
+    super.connectedCallback();
+    ApiConfig.load();
+    this.configured = ApiConfig.isConfigured();
+  }
 
   async firstUpdated() {
-    await ApiConfig.load();
     this.apiReady = true;
   }
 
@@ -98,13 +105,15 @@ export class RecipeCreate extends LitElement {
     return html`
       <div class="container">
         <h2>Create Recipe</h2>
-        <sl-textarea
-          rows="20"
-          placeholder="Paste recipe JSON here..."
-          resize="vertical"
-        ></sl-textarea>
-        <sl-button variant="primary" @click=${this.handleSubmit}>Submit</sl-button>
-        <div class="response"></div>
+        ${!this.configured ? settingsPrompt() : html`
+          <sl-textarea
+            rows="20"
+            placeholder="Paste recipe JSON here..."
+            resize="vertical"
+          ></sl-textarea>
+          <sl-button variant="primary" @click=${this.handleSubmit}>Submit</sl-button>
+          <div class="response"></div>
+        `}
       </div>
     `;
   }
