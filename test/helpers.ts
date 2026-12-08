@@ -2,15 +2,29 @@ import { vi, type Mock } from 'vitest';
 import { ApiConfig } from '../src/utils/api-config';
 
 export const API_URL = 'https://nc.example/apps/cookbook';
-export const TOKEN = 'dG9rZW4=';
+export const USERNAME = 'cook';
+export const APP_PASSWORD = 'app-pass';
+/** The Basic value the app builds from USERNAME and APP_PASSWORD. */
+/** A ready-made Basic value saved the old way. */
+export const OLD_TOKEN = 'b2xk';
+export const TOKEN = btoa(`${USERNAME}:${APP_PASSWORD}`);
 
 export type Handler = (url: string, init?: RequestInit) => Response | Promise<Response>;
 export type FetchMock = Mock<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>;
 
-/** Stores the server address and token the same way the settings dialog does. */
-export function configureApi(url = API_URL, token = TOKEN): void {
+/** Stores the server address, username and app password the same way the settings dialog does. */
+export function configureApi(url = API_URL, username = USERNAME, appPassword = APP_PASSWORD): void {
   localStorage.clear();
-  ApiConfig.save(url, token);
+  ApiConfig.saveUrl(url);
+  ApiConfig.saveCredentials(username, appPassword);
+}
+
+/** Stores settings the old way: an address and a ready-made token, written straight to storage. */
+export function configureLegacyApi(url = API_URL, token = OLD_TOKEN): void {
+  localStorage.clear();
+  localStorage.setItem('nextcloud-api-url', url);
+  localStorage.setItem('nextcloud-api-token', token);
+  ApiConfig.load();
 }
 
 /** Forgets any saved settings. */
