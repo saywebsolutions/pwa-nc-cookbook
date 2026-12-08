@@ -46,16 +46,25 @@ describe('tag-recipes', () => {
     expect(init.credentials).toBe('omit');
   });
 
-  it('encodes the tag it is given once more', async () => {
-    // The router hands over the still-encoded path segment ("quick%20meals"),
-    // which is encoded again and sent as "quick%2520meals" today.
-    const encoded = `${API_URL}/api/v1/tags/quick%2520meals`;
+  it('encodes the plain tag it is given once', async () => {
+    // The router decodes the path segment, so the page gets "quick meals".
+    const encoded = `${API_URL}/api/v1/tags/quick%20meals`;
     const fetchMock = mockFetch({ [encoded]: () => jsonResponse([]) });
-    const el = await mount<TagRecipes>('tag-recipes', { tag: 'quick%20meals' });
+    const el = await mount<TagRecipes>('tag-recipes', { tag: 'quick meals' });
     await vi.waitFor(() => expect(el.isLoading).toBe(false));
 
     findCall(fetchMock, encoded);
     expect(shadow(el).querySelector('h1 sl-tag')?.textContent).toBe('quick meals');
+  });
+
+  it('encodes / and & once and shows them as typed', async () => {
+    const encoded = `${API_URL}/api/v1/tags/a%2Fb%20%26%20c`;
+    const fetchMock = mockFetch({ [encoded]: () => jsonResponse([]) });
+    const el = await mount<TagRecipes>('tag-recipes', { tag: 'a/b & c' });
+    await vi.waitFor(() => expect(el.isLoading).toBe(false));
+
+    findCall(fetchMock, encoded);
+    expect(shadow(el).querySelector('h1 sl-tag')?.textContent).toBe('a/b & c');
   });
 
   it('shows the recipes from a good answer', async () => {
