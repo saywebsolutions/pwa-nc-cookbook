@@ -1,0 +1,98 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../src/pages/search-results';
+import type { SearchResults } from '../src/pages/search-results';
+import {
+  API_URL,
+  TOKEN,
+  configureApi,
+  findCall,
+  headersOf,
+  jsonResponse,
+  mockFetch,
+  mount,
+  networkError,
+  resetDom,
+  shadow,
+} from './helpers';
+
+const SEARCH_URL = `${API_URL}/api/v1/search/soup`;
+
+const text = (el: SearchResults) => shadow(el).textContent ?? '';
+const cards = (el: SearchResults) =>
+  [...shadow(el).querySelectorAll<HTMLAnchorElement>('a.recipe-card')].map((a) => ({
+    href: a.getAttribute('href'),
+    name: a.querySelector('h3')?.textContent?.trim(),
+  }));
+
+describe('search-results', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    configureApi();
+  });
+  afterEach(resetDom);
+
+  it('sends GET to /api/v1/search/<query> with the Basic token', async () => {
+    const fetchMock = mockFetch({ [SEARCH_URL]: () => jsonResponse([]) });
+    const el = await mount<SearchResults>('search-results', { query: 'soup' });
+    await vi.waitFor(() => expect(el.isLoading).toBe(false));
+
+    const [, init] = findCall(fetchMock, SEARCH_URL);
+    expect(init.method ?? 'GET').toBe('GET');
+    const headers = headersOf(init);
+    expect(headers['authorization']).toBe(`Basic ${TOKEN}`);
+    expect(headers['accept']).toBe('application/json');
+    expect(init.mode).toBe('cors');
+    expect(init.credentials).toBe('omit');
+  });
+
+  it('encodes the query it is given once more', async () => {
+    // The router hands over the still-encoded path segment, so a search typed
+    // as "tomato soup" arrives here as "tomato%20soup" and is sent as
+    // "tomato%2520soup" today.
+    const encoded = `${API_URL}/api/v1/search/tomato%2520soup`;
+    const fetchMock = mockFetch({ [encoded]: () => jsonResponse([]) });
+    const el = await mount<SearchResults>('search-results', { query: 'tomato%20soup' });
+    await vi.waitFor(() => expect(el.isLoading).toBe(false));
+
+    findCall(fetchMock, encoded);
+    expect(shadow(el).querySelector('h2')?.textContent).toBe('Search Results for "tomato soup"');
+  });
+
+  it('shows the results from a good answer', async () => {
+    mockFetch({
+      [SEARCH_URL]: () =>
+        jsonResponse([
+          { id: '1', name: 'Tomato Soup', description: 'Red' },
+          { id: '2', name: 'Onion Soup' },
+        ]),
+    });
+    const el = await mount<SearchResults>('search-results', { query: 'soup' });
+    await vi.waitFor(() => expect(cards(el)).toHaveLength(2));
+
+    expect(cards(el)).toEqual([
+      { href: '/recipe/1', name: 'Tomato Soup' },
+      { href: '/recipe/2', name: 'Onion Soup' },
+    ]);
+    expect(text(el)).toContain('Red');
+  });
+
+  it('shows "No recipes found" for an empty answer', async () => {
+    mockFetch({ [SEARCH_URL]: () => jsonResponse([]) });
+    const el = await mount<SearchResults>('search-results', { query: 'soup' });
+    await vi.waitFor(() => expect(text(el)).toContain('No recipes found'));
+  });
+
+  it('shows "Failed to search recipes" on a non-OK answer', async () => {
+    mockFetch({ [SEARCH_URL]: () => jsonResponse({ message: 'nope' }, 500) });
+    const el = await mount<SearchResults>('search-results', { query: 'soup' });
+    await vi.waitFor(() => expect(text(el)).toContain('Failed to search recipes'));
+    expect(cards(el)).toHaveLength(0);
+  });
+
+  it('shows "Failed to search recipes" when the server cannot be reached', async () => {
+    mockFetch({ [SEARCH_URL]: networkError });
+    const el = await mount<SearchResults>('search-results', { query: 'soup' });
+    await vi.waitFor(() => expect(text(el)).toContain('Failed to search recipes'));
+    expect(cards(el)).toHaveLength(0);
+  });
+});
