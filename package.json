@@ -7,7 +7,6 @@
     "dev-server": "vite --open",
     "dev": "npm run dev-server",
     "dev-task": "vite",
-    "deploy": "npx @azure/static-web-apps-cli login --no-use-keychain && npx @azure/static-web-apps-cli deploy",
     "build": "tsc && vite build",
     "start": "npm run dev",
     "start-remote": "vite --host",
@@ -25,7 +24,6 @@
     "workbox-precaching": "^7.3.0"
   },
   "devDependencies": {
-    "@azure/static-web-apps-cli": "^2.0.3",
     "happy-dom": "^21.0.4",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",

@@ -30,7 +30,6 @@ With it you get an app that:
 - Scores close to 100 on Lighthouse out of the box
 - Has everything needed to be installable in the browser
 - Is ready to be package for the app stores using [PWABuilder](https://www.pwabuilder.com)
-- Uses the [Azure Static Web Apps CLI](https://azure.github.io/static-web-apps-cli) which enables emulating your production environment locally, and gets you ready for deploying to Azure Static Web Apps!
 
 and all with just a few button clicks 😊.
 
@@ -47,17 +46,7 @@ They use [Vitest](https://vitest.dev) with [happy-dom](https://github.com/capric
 
 ## Hosting
 
-Trying Azure Static Web Apps: https://learn.microsoft.com/en-us/shows/deploy-websites-to-the-cloud-with-azure-static-web-apps/
-
-### Deploy
-
-`az login`
-`az account show`
-`az group create -n pwa-nc-cookbook -l centralus --query "properties.provisioningState"`
-`az staticwebapp create -n pwa-nc-cookbook-site -g pwa-nc-cookbook --query "defaultHostname"`
-`npx swa build`
-`npx swa login --resource-group pwa-nc-cookbook --app-name pwa-nc-cookbook-site
-`npx swa deploy --env production`
+Pushing to `main` publishes the app to https://saywebsolutions.github.io/pwa-nc-cookbook/ (GitHub Pages).
 
 ## Notes
 
