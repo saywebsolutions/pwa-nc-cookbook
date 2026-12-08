@@ -34,6 +34,16 @@ With it you get an app that:
 
 and all with just a few button clicks 😊.
 
+## Testing
+
+Run the tests with:
+
+`npm test`
+
+This runs [Vitest](https://vitest.dev/) once (no watch mode) in a [happy-dom](https://github.com/capricorn86/happy-dom) environment. No Nextcloud server and no network are needed: the tests replace `fetch` with a stub that fakes the Cookbook API, and any request a test does not expect makes it fail. The tests live in `tests/` and are not part of `npm run build`.
+
+The repository `.npmrc` sets `ignore-scripts=true` so `npm ci` works without Python or network access: the native `keytar` module (used only for keychain login) of the Azure SWA CLI is not built. `npm run`/`npm test` are not affected.
+
 ## Hosting
 
 Trying Azure Static Web Apps: https://learn.microsoft.com/en-us/shows/deploy-websites-to-the-cloud-with-azure-static-web-apps/

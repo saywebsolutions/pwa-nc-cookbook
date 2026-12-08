@@ -10,7 +10,8 @@
     "deploy": "npx @azure/static-web-apps-cli login --no-use-keychain && npx @azure/static-web-apps-cli deploy",
     "build": "tsc && vite build",
     "start": "npm run dev",
-    "start-remote": "vite --host"
+    "start-remote": "vite --host",
+    "test": "vitest run"
   },
   "author": "",
   "license": "ISC",
@@ -25,9 +26,11 @@
   },
   "devDependencies": {
     "@azure/static-web-apps-cli": "^2.0.3",
+    "happy-dom": "^20.14.6",
     "typescript": "^5.6.3",
     "vite": "^5.4.11",
-    "vite-plugin-pwa": "^0.20.5"
+    "vite-plugin-pwa": "^0.20.5",
+    "vitest": "^2.1.9"
   },
   "prettier": {
     "tabWidth": 2,
