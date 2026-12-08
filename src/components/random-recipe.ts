@@ -40,6 +40,69 @@ function recipeIdOf(recipe: any): string {
   return String(recipe?.recipe_id ?? recipe?.id ?? '');
 }
 
+/** What is saved for one recipe: its ingredient lines and the list's dateModified when they were read. */
+export interface SavedIngredients {
+  dateModified: string;
+  ingredients: string[];
+}
+
+export type IngredientStore = Record<string, SavedIngredients>;
+
+const STORE_PREFIX = 'random-recipe-ingredients:';
+
+/** The user name the saved data belongs to: the saved username, or the one inside an old-style token. */
+function currentUser(): string {
+  if (ApiConfig.username) return ApiConfig.username;
+  try {
+    const decoded = atob(ApiConfig.apiToken);
+    const colon = decoded.indexOf(':');
+    return colon >= 0 ? decoded.slice(0, colon) : '';
+  } catch {
+    return '';
+  }
+}
+
+/** The local storage key for the current server address and username. */
+export function ingredientStoreKey(): string {
+  return `${STORE_PREFIX}${JSON.stringify([ApiConfig.apiUrl, currentUser()])}`;
+}
+
+function stringLines(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((l): l is string => typeof l === 'string') : [];
+}
+
+/** Reads the saved ingredient lines for the current server and user; broken or missing data gives {}. */
+export function loadIngredientStore(): IngredientStore {
+  try {
+    const raw = localStorage.getItem(ingredientStoreKey());
+    const parsed = raw ? JSON.parse(raw) : {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const store: IngredientStore = {};
+    for (const [id, entry] of Object.entries(parsed as Record<string, any>)) {
+      if (entry && typeof entry.dateModified === 'string' && Array.isArray(entry.ingredients)) {
+        store[id] = { dateModified: entry.dateModified, ingredients: stringLines(entry.ingredients) };
+      }
+    }
+    return store;
+  } catch {
+    return {};
+  }
+}
+
+function saveIngredientStore(store: IngredientStore): void {
+  try {
+    localStorage.setItem(ingredientStoreKey(), JSON.stringify(store));
+  } catch (error) {
+    // Full or blocked storage only means the next press reads the details again.
+    console.error('Could not save recipe ingredients:', error);
+  }
+}
+
+function dateModifiedOf(recipe: any): string {
+  const value = recipe?.dateModified;
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+}
+
 async function getJson(url: string): Promise<any> {
   const response = await fetch(url, {
     headers: {
@@ -98,10 +161,31 @@ export class RandomRecipe extends LitElement {
 
       let candidates = recipes;
       if (wanted.length > 0) {
+        const saved = loadIngredientStore();
+        // Details are read only for recipes that are new, changed, or have no change date to compare.
+        const stale = recipes.filter(r => {
+          const modified = dateModifiedOf(r);
+          return modified === '' || saved[recipeIdOf(r)]?.dateModified !== modified;
+        });
         const details = await Promise.all(
-          recipes.map(r => getJson(`${ApiConfig.apiUrl}/api/v1/recipes/${encodeURIComponent(recipeIdOf(r))}`))
+          stale.map(r => getJson(`${ApiConfig.apiUrl}/api/v1/recipes/${encodeURIComponent(recipeIdOf(r))}`))
         );
-        candidates = recipes.filter((_, i) => recipeMatches(details[i]?.recipeIngredient, wanted));
+
+        // Only recipes still in the list are kept, so deleted ones drop out of the saved data.
+        const store: IngredientStore = {};
+        for (const r of recipes) {
+          const id = recipeIdOf(r);
+          if (saved[id]) store[id] = saved[id];
+        }
+        stale.forEach((r, i) => {
+          store[recipeIdOf(r)] = {
+            dateModified: dateModifiedOf(r),
+            ingredients: stringLines(details[i]?.recipeIngredient),
+          };
+        });
+        saveIngredientStore(store);
+
+        candidates = recipes.filter(r => recipeMatches(store[recipeIdOf(r)]?.ingredients, wanted));
       }
 
       const chosen = pickRandom(candidates);
