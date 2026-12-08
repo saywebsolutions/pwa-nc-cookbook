@@ -50,6 +50,6 @@ Pushing to `main` publishes the app to https://saywebsolutions.github.io/pwa-nc-
 
 ## Notes
 
-Need to get images working; right now the api receipe image endpoint is throwing an exception in NC and just returning the default PNG. Need to debug that on the nextcloud side more.
+The server runs the stock Nextcloud Cookbook app, 0.11.12 or later (older versions break on Nextcloud 33). It used to run a fork with a few import fixes; those were dropped on 2026-12-08. Recipe images work since 0.11.12.
 
 * [NC Cookbook API Docs](https://nextcloud.github.io/cookbook/dev/api/0.1.2/index.html)
