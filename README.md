@@ -34,6 +34,17 @@ With it you get an app that:
 
 and all with just a few button clicks 😊.
 
+## Running tests
+
+The tests need no Nextcloud server and no network: they fake the server by replacing `fetch`.
+
+```
+npm ci
+npm test
+```
+
+They use [Vitest](https://vitest.dev) with [happy-dom](https://github.com/capricorn86/happy-dom); the tests live in `test/` and the settings in `vitest.config.ts`.
+
 ## Hosting
 
 Trying Azure Static Web Apps: https://learn.microsoft.com/en-us/shows/deploy-websites-to-the-cloud-with-azure-static-web-apps/
