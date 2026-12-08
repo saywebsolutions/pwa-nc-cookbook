@@ -5,6 +5,15 @@ importScripts(
 // This is your Service Worker, you can put any of your custom Service Worker
 // code in this file, above the `precacheAndRoute` line.
 
+// Take over as soon as a new version is installed, instead of waiting until
+// every tab of the app is closed, and control the pages that are already open.
+// The page (src/utils/sw-register.ts) then reloads once onto the new version.
+workbox.core.skipWaiting();
+workbox.core.clientsClaim();
+
+// Remove cached files left behind by older versions of the precache.
+workbox.precaching.cleanupOutdatedCaches();
+
 // When widget is installed/pinned, push initial state.
 self.addEventListener('widgetinstall', (event) => {
     event.waitUntil(updateWidget(event));
