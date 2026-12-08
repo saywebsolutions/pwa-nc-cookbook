@@ -4,16 +4,20 @@ import '../src/pages/app-home';
 import {
   ERROR_TEXT,
   NO_MATCH_TEXT,
+  ingredientStoreKey,
+  loadIngredientStore,
   parseIngredients,
   recipeMatches,
   type RandomRecipe,
 } from '../src/components/random-recipe';
 import type { AppHome } from '../src/pages/app-home';
+import { ApiConfig } from '../src/utils/api-config';
 import {
   API_URL,
   TOKEN,
   clearApi,
   configureApi,
+  configureLegacyApi,
   findCall,
   headersOf,
   jsonResponse,
@@ -29,9 +33,9 @@ const LIST_URL = `${API_URL}/api/v1/recipes`;
 const detailUrl = (id: string) => `${API_URL}/api/v1/recipes/${id}`;
 
 const LIST = [
-  { recipe_id: '1', name: 'Chicken rice' },
-  { recipe_id: '2', name: 'Tomato soup' },
-  { recipe_id: '3', name: 'Chicken salad' },
+  { recipe_id: '1', name: 'Chicken rice', dateModified: '2026-01-01T10:00:00+0000' },
+  { recipe_id: '2', name: 'Tomato soup', dateModified: '2026-01-02T10:00:00+0000' },
+  { recipe_id: '3', name: 'Chicken salad', dateModified: '2026-01-03T10:00:00+0000' },
 ];
 const DETAILS: Record<string, unknown> = {
   '1': { id: '1', recipeIngredient: ['500 g Chicken thighs', '200 g basmati rice'] },
@@ -209,6 +213,189 @@ describe('random-recipe', () => {
     await el.updateComplete;
     expect(button(el).loading).toBe(false);
     expect(button(el).disabled).toBe(false);
+  });
+});
+
+describe('random-recipe saved ingredients', () => {
+  let location: { href: string };
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    configureApi();
+    location = { href: '' };
+    vi.stubGlobal('location', location);
+  });
+  afterEach(resetDom);
+
+  const urlsOf = (fetchMock: ReturnType<typeof server>) => fetchMock.mock.calls.map(([u]) => String(u)).sort();
+
+  async function press(el: RandomRecipe, ingredients = 'chicken') {
+    location.href = '';
+    typeIngredients(el, ingredients);
+    await el.updateComplete;
+    button(el).click();
+    await vi.waitFor(() => expect(el.isWorking).toBe(true));
+    await vi.waitFor(() => expect(el.isWorking).toBe(false));
+  }
+
+  it('the first press loads every recipe and saves its lines with the change date', async () => {
+    const fetchMock = server();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const el = await mount<RandomRecipe>('random-recipe');
+    await press(el);
+
+    expect(location.href).toBe('/recipe/1');
+    expect(urlsOf(fetchMock)).toEqual([LIST_URL, detailUrl('1'), detailUrl('2'), detailUrl('3')].sort());
+    expect(loadIngredientStore()).toEqual({
+      '1': { dateModified: LIST[0].dateModified, ingredients: DETAILS['1'].recipeIngredient },
+      '2': { dateModified: LIST[1].dateModified, ingredients: DETAILS['2'].recipeIngredient },
+      '3': { dateModified: LIST[2].dateModified, ingredients: DETAILS['3'].recipeIngredient },
+    });
+  });
+
+  it('a second press with no changes loads only the list and still matches', async () => {
+    server();
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const el = await mount<RandomRecipe>('random-recipe');
+    await press(el);
+
+    const fetchMock = server();
+    await press(el, 'TOMATO');
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).toEqual([LIST_URL]);
+    expect(location.href).toBe('/recipe/3');
+  });
+
+  it('a press after one recipe changes or is added loads only that recipe', async () => {
+    server();
+    const el = await mount<RandomRecipe>('random-recipe');
+    await press(el);
+
+    const changedList = [
+      LIST[0],
+      { ...LIST[1], dateModified: '2026-02-01T10:00:00+0000' },
+      LIST[2],
+      { recipe_id: '4', name: 'Potato bake', dateModified: '2026-02-02T10:00:00+0000' },
+    ];
+    const fetchMock = server({
+      [LIST_URL]: () => jsonResponse(changedList),
+      [detailUrl('2')]: () => jsonResponse({ id: '2', recipeIngredient: ['3 potatoes', 'chicken stock'] }),
+      [detailUrl('4')]: () => jsonResponse({ id: '4', recipeIngredient: ['1 kg potatoes'] }),
+    });
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    await press(el, 'potato');
+
+    expect(urlsOf(fetchMock)).toEqual([LIST_URL, detailUrl('2'), detailUrl('4')].sort());
+    expect(location.href).toBe('/recipe/4');
+    const saved = loadIngredientStore();
+    expect(saved['2']).toEqual({ dateModified: '2026-02-01T10:00:00+0000', ingredients: ['3 potatoes', 'chicken stock'] });
+    expect(saved['4'].ingredients).toEqual(['1 kg potatoes']);
+  });
+
+  it('drops a deleted recipe from the saved data and never picks it', async () => {
+    server();
+    const el = await mount<RandomRecipe>('random-recipe');
+    await press(el);
+
+    const fetchMock = server({ [LIST_URL]: () => jsonResponse([LIST[0], LIST[1]]) });
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    await press(el, 'chicken');
+
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).toEqual([LIST_URL]);
+    expect(location.href).toBe('/recipe/1');
+    expect(Object.keys(loadIngredientStore()).sort()).toEqual(['1', '2']);
+  });
+
+  it('keeps the saved data after a reload', async () => {
+    server();
+    const first = await mount<RandomRecipe>('random-recipe');
+    await press(first);
+    resetDom();
+
+    // A reload: settings are read again from storage and a fresh element is made.
+    ApiConfig.load();
+    const fetchMock = server();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const el = await mount<RandomRecipe>('random-recipe');
+    await press(el, 'tomato');
+
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).toEqual([LIST_URL]);
+    expect(location.href).toBe('/recipe/2');
+  });
+
+  it('keeps saved data apart for each server address and username', async () => {
+    server();
+    const el = await mount<RandomRecipe>('random-recipe');
+    await press(el);
+    const firstKey = ingredientStoreKey();
+
+    ApiConfig.saveCredentials('baker', 'app-pass');
+    expect(ingredientStoreKey()).not.toBe(firstKey);
+    expect(loadIngredientStore()).toEqual({});
+    let fetchMock = server();
+    await press(el);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    ApiConfig.saveUrl('https://other.example/apps/cookbook');
+    expect(loadIngredientStore()).toEqual({});
+
+    ApiConfig.saveUrl(API_URL);
+    ApiConfig.saveCredentials('cook', 'app-pass');
+    expect(ingredientStoreKey()).toBe(firstKey);
+    fetchMock = server();
+    await press(el);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the username inside an old-style token', async () => {
+    configureLegacyApi(API_URL, btoa('cook:x'));
+    const legacyKey = ingredientStoreKey();
+    configureApi();
+    expect(ingredientStoreKey()).toBe(legacyKey);
+  });
+
+  it('leaves the saved data unchanged when a details request fails, and works on the next press', async () => {
+    server();
+    const el = await mount<RandomRecipe>('random-recipe');
+    await press(el);
+    const before = localStorage.getItem(ingredientStoreKey());
+
+    server({
+      [LIST_URL]: () => jsonResponse([{ ...LIST[0], dateModified: 'changed' }, LIST[1], { recipe_id: '9', dateModified: 'x' }]),
+      [detailUrl('9')]: () => jsonResponse({ message: 'nope' }, 500),
+    });
+    await press(el);
+    expect(message(el)).toBe(ERROR_TEXT);
+    expect(location.href).toBe('');
+    expect(localStorage.getItem(ingredientStoreKey())).toBe(before);
+
+    const fetchMock = server();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    await press(el);
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).toEqual([LIST_URL]);
+    expect(location.href).toBe('/recipe/1');
+    expect(message(el)).toBe('');
+  });
+
+  it('leaves the saved data unchanged when the list fails', async () => {
+    server();
+    const el = await mount<RandomRecipe>('random-recipe');
+    await press(el);
+    const before = localStorage.getItem(ingredientStoreKey());
+
+    server({ [LIST_URL]: networkError });
+    await press(el);
+    expect(message(el)).toBe(ERROR_TEXT);
+    expect(location.href).toBe('');
+    expect(localStorage.getItem(ingredientStoreKey())).toBe(before);
+  });
+
+  it('reads details again when the saved data is broken', async () => {
+    localStorage.setItem(ingredientStoreKey(), '{not json');
+    const fetchMock = server();
+    const el = await mount<RandomRecipe>('random-recipe');
+    await press(el);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(Object.keys(loadIngredientStore()).sort()).toEqual(['1', '2', '3']);
   });
 });
 
