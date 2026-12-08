@@ -22,6 +22,17 @@ import { resolveRouterPath } from './utils/paths';
 
 export { resolveRouterPath };
 
+// The router hands over path segments still encoded ("tomato%20soup").
+// Decode them once here so pages get plain text and encode it once themselves.
+export function decodeParam(value: string | undefined): string {
+  if (value === undefined) return '';
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 function baseLayout(content: unknown) {
   return html`
     <app-header></app-header>
@@ -55,17 +66,17 @@ export const router = new Router({
       {
         path: resolveRouterPath('search/:query'),
         title: 'Search',
-        render: ({ params }) => baseLayout(html`<search-results .query=${params.query}></search-results>`)
+        render: ({ params }) => baseLayout(html`<search-results .query=${decodeParam(params.query)}></search-results>`)
       },
       {
         path: resolveRouterPath('category/:category'),
         title: 'Category',
-        render: ({ params }) => baseLayout(html`<search-results .query=${`category:${params.category}`}></search-results>`)
+        render: ({ params }) => baseLayout(html`<search-results .query=${`category:${decodeParam(params.category)}`}></search-results>`)
       },
       {
         path: resolveRouterPath('tag/:tag'),
         title: 'Tag',
-        render: ({ params }) => baseLayout(html`<tag-recipes .tag=${params.tag}></tag-recipes>`)
+        render: ({ params }) => baseLayout(html`<tag-recipes .tag=${decodeParam(params.tag)}></tag-recipes>`)
       },
       {
         path: resolveRouterPath('create'),

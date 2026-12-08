@@ -36,6 +36,23 @@ export class RecipeCreate extends LitElement {
     this.apiReady = true;
   }
 
+  private failureText(response: Response, body: string): string {
+    let message = body.trim();
+    try {
+      const parsed = JSON.parse(body);
+      if (parsed && typeof parsed === 'object') {
+        const text = parsed.msg ?? parsed.message;
+        if (typeof text === 'string' && text) message = text;
+      }
+    } catch {
+      // Not JSON: show the raw body.
+    }
+    const status = response.statusText
+      ? `${response.status} ${response.statusText}`
+      : `${response.status}`;
+    return message ? `Error ${status}: ${message}` : `Error ${status}`;
+  }
+
   private async handleSubmit() {
     const textarea = this.shadowRoot?.querySelector('sl-textarea');
     if (!textarea || !this.apiReady) return;
@@ -65,7 +82,9 @@ export class RecipeCreate extends LitElement {
       const responseData = await response.text();
       const responseEl = this.shadowRoot?.querySelector('.response');
       if (responseEl) {
-        responseEl.textContent = responseData;
+        responseEl.textContent = response.ok
+          ? responseData
+          : this.failureText(response, responseData);
       }
     } catch (error) {
       const responseEl = this.shadowRoot?.querySelector('.response');

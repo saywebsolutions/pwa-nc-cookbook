@@ -45,17 +45,25 @@ describe('search-results', () => {
     expect(init.credentials).toBe('omit');
   });
 
-  it('encodes the query it is given once more', async () => {
-    // The router hands over the still-encoded path segment, so a search typed
-    // as "tomato soup" arrives here as "tomato%20soup" and is sent as
-    // "tomato%2520soup" today.
-    const encoded = `${API_URL}/api/v1/search/tomato%2520soup`;
+  it('encodes the plain query it is given once', async () => {
+    // The router decodes the path segment, so the page gets "tomato soup".
+    const encoded = `${API_URL}/api/v1/search/tomato%20soup`;
     const fetchMock = mockFetch({ [encoded]: () => jsonResponse([]) });
-    const el = await mount<SearchResults>('search-results', { query: 'tomato%20soup' });
+    const el = await mount<SearchResults>('search-results', { query: 'tomato soup' });
     await vi.waitFor(() => expect(el.isLoading).toBe(false));
 
     findCall(fetchMock, encoded);
     expect(shadow(el).querySelector('h2')?.textContent).toBe('Search Results for "tomato soup"');
+  });
+
+  it('encodes / and & once and shows them as typed', async () => {
+    const encoded = `${API_URL}/api/v1/search/a%2Fb%20%26%20100%25`;
+    const fetchMock = mockFetch({ [encoded]: () => jsonResponse([]) });
+    const el = await mount<SearchResults>('search-results', { query: 'a/b & 100%' });
+    await vi.waitFor(() => expect(el.isLoading).toBe(false));
+
+    findCall(fetchMock, encoded);
+    expect(shadow(el).querySelector('h2')?.textContent).toBe('Search Results for "a/b & 100%"');
   });
 
   it('shows the results from a good answer', async () => {

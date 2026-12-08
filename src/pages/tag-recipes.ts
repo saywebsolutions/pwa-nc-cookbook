@@ -99,7 +99,7 @@ export class TagRecipes extends LitElement {
       <main>
         <h1>
           Recipes tagged with
-          <sl-tag variant="neutral" size="large">${decodeURIComponent(this.tag)}</sl-tag>
+          <sl-tag variant="neutral" size="large">${this.tag}</sl-tag>
         </h1>
 
         ${this.isLoading ? html`

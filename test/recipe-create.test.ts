@@ -66,12 +66,16 @@ describe('recipe-create', () => {
     await vi.waitFor(() => expect(responseText(el)).toBe('1234'));
   });
 
-  it('shows an error body as it comes, without marking it as an error', async () => {
-    const body = JSON.stringify({ msg: 'Recipe name is missing' });
+  it('shows an error answer as a failure with the status and the server message', async () => {
     mockFetch({ [CREATE_URL]: () => jsonResponse({ msg: 'Recipe name is missing' }, 422) });
     const el = await mountCreate();
     await submit(el, RECIPE_JSON);
-    await vi.waitFor(() => expect(responseText(el)).toBe(body));
+    await vi.waitFor(() => {
+      const text = responseText(el);
+      expect(text).toMatch(/^Error/);
+      expect(text).toContain('422');
+      expect(text).toContain('Recipe name is missing');
+    });
   });
 
   it('shows "Error: <message>" when the server cannot be reached', async () => {

@@ -79,7 +79,7 @@ export class SearchResults extends LitElement {
   render() {
     return html`
       <main>
-        <h2>Search Results for "${decodeURIComponent(this.query || '')}"</h2>
+        <h2>Search Results for "${this.query || ''}"</h2>
         ${this.isLoading ? html`
           <sl-spinner></sl-spinner>
         ` : this.error ? html`
