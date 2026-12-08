@@ -1,7 +1,7 @@
 {
   "image": "node",
   "gates": [
-    { "name": "install", "command": ["npm", "ci", "--no-audit", "--no-fund"], "timeout_seconds": 600 },
+    { "name": "install", "command": ["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], "timeout_seconds": 600 },
     { "name": "build", "command": ["npm", "run", "build"], "timeout_seconds": 300 }
   ]
 }
