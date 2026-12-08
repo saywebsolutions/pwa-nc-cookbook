@@ -162,22 +162,24 @@ describe('random-recipe', () => {
     expect(button(el).disabled).toBe(false);
   });
 
-  it('shows a plain error when the server answers with an error, and works again after', async () => {
+  it('leaves out a recipe the server cannot read, picks among the rest, and reads it again next press', async () => {
     server({ [detailUrl('2')]: () => jsonResponse({ message: 'nope' }, 500) });
+    vi.spyOn(Math, 'random').mockReturnValue(0);
     const el = await mount<RandomRecipe>('random-recipe');
-    typeIngredients(el, 'chicken');
+    typeIngredients(el, 'tomato');
     await el.updateComplete;
     button(el).click();
 
-    await vi.waitFor(() => expect(message(el)).toBe(ERROR_TEXT));
-    expect(location.href).toBe('');
+    await vi.waitFor(() => expect(location.href).toBe('/recipe/3'));
+    expect(message(el)).not.toBe(ERROR_TEXT);
     expect(button(el).disabled).toBe(false);
     expect(button(el).loading).toBe(false);
 
-    server();
-    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const fetchMock = server();
+    location.href = '';
     button(el).click();
-    await vi.waitFor(() => expect(location.href).toBe('/recipe/1'));
+    await vi.waitFor(() => expect(location.href).toBe('/recipe/2'));
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).toEqual([LIST_URL, detailUrl('2')]);
   });
 
   it('shows a plain error when the server cannot be reached', async () => {
@@ -353,27 +355,33 @@ describe('random-recipe saved ingredients', () => {
     expect(ingredientStoreKey()).toBe(legacyKey);
   });
 
-  it('leaves the saved data unchanged when a details request fails, and works on the next press', async () => {
+  it('saves the recipes that were read when a details request fails, and reads the failed one next press', async () => {
     server();
     const el = await mount<RandomRecipe>('random-recipe');
     await press(el);
-    const before = localStorage.getItem(ingredientStoreKey());
 
+    const changedList = [{ ...LIST[0], dateModified: 'changed' }, LIST[1], { recipe_id: '9', dateModified: 'x' }];
     server({
-      [LIST_URL]: () => jsonResponse([{ ...LIST[0], dateModified: 'changed' }, LIST[1], { recipe_id: '9', dateModified: 'x' }]),
+      [LIST_URL]: () => jsonResponse(changedList),
       [detailUrl('9')]: () => jsonResponse({ message: 'nope' }, 500),
     });
-    await press(el);
-    expect(message(el)).toBe(ERROR_TEXT);
-    expect(location.href).toBe('');
-    expect(localStorage.getItem(ingredientStoreKey())).toBe(before);
-
-    const fetchMock = server();
     vi.spyOn(Math, 'random').mockReturnValue(0);
     await press(el);
-    expect(fetchMock.mock.calls.map(([u]) => String(u))).toEqual([LIST_URL]);
+    expect(message(el)).toBe('');
+    expect(location.href).toBe('/recipe/1');
+    const store = loadIngredientStore();
+    expect(Object.keys(store).sort()).toEqual(['1', '2']);
+    expect(store['1'].dateModified).toBe('changed');
+
+    const fetchMock = server({
+      [LIST_URL]: () => jsonResponse(changedList),
+      [detailUrl('9')]: () => jsonResponse({ id: '9', recipeIngredient: ['chicken wings'] }),
+    });
+    await press(el);
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).toEqual([LIST_URL, detailUrl('9')]);
     expect(location.href).toBe('/recipe/1');
     expect(message(el)).toBe('');
+    expect(Object.keys(loadIngredientStore()).sort()).toEqual(['1', '2', '9']);
   });
 
   it('leaves the saved data unchanged when the list fails', async () => {
