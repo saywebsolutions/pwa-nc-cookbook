@@ -18,8 +18,6 @@ export class AppAbout extends LitElement {
 
   render() {
     return html`
-      <app-header ?enableBack="${true}"></app-header>
-
       <main>
         <h2>About Page</h2>
 
