@@ -155,3 +155,28 @@ describe('recipe-list', () => {
     });
   });
 });
+
+describe('recipe-list served from a folder', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubEnv('BASE_URL', '/pwa-nc-cookbook/');
+    configureApi();
+    stubObjectUrls();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetDom();
+  });
+
+  it('opens a clicked recipe under the folder', async () => {
+    mockFetch({ [LIST_URL]: () => jsonResponse(RECIPES) });
+    const el = await mount<RecipeList>('recipe-list');
+    await vi.waitFor(() => expect(names(el)).toEqual(['Soup', 'Bread']));
+
+    const location = { href: '' };
+    vi.stubGlobal('location', location);
+    (shadow(el).querySelector('sl-card') as HTMLElement).click();
+
+    expect(location.href).toBe('/pwa-nc-cookbook/recipe/1');
+  });
+});

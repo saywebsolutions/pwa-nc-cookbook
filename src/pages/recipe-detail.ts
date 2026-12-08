@@ -1,6 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
+import { resolveRouterPath } from '../utils/paths';
 
 @customElement('recipe-detail')
 export class RecipeDetail extends LitElement {
@@ -154,14 +155,14 @@ export class RecipeDetail extends LitElement {
 
               <div class="recipe-tags">
                 ${this.recipe.recipeCategory ? html`
-                  <a href="/category/${encodeURIComponent(this.recipe.recipeCategory)}">
+                  <a href=${resolveRouterPath(`category/${encodeURIComponent(this.recipe.recipeCategory)}`)}>
                     <sl-tag variant="primary" class="category-tag" size="small">
                       ${this.recipe.recipeCategory}
                     </sl-tag>
                   </a>
                 ` : ''}
                 ${this.recipe.keywords?.split(',').map((keyword: string) => html`
-                  <a href="/tag/${encodeURIComponent(keyword.trim())}">
+                  <a href=${resolveRouterPath(`tag/${encodeURIComponent(keyword.trim())}`)}>
                     <sl-tag variant="neutral" size="small">
                       ${keyword.trim()}
                     </sl-tag>

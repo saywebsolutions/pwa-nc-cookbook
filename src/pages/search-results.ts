@@ -1,6 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
+import { resolveRouterPath } from '../utils/paths';
 
 @customElement('search-results')
 export class SearchResults extends LitElement {
@@ -87,7 +88,7 @@ export class SearchResults extends LitElement {
           <p>No recipes found</p>
         ` : html`
           ${this.results.map(recipe => html`
-            <a href="/recipe/${recipe.id}" class="recipe-card">
+            <a href=${resolveRouterPath(`recipe/${recipe.id}`)} class="recipe-card">
               <h3>${recipe.name}</h3>
               ${recipe.description ? html`
                 <p>${recipe.description}</p>

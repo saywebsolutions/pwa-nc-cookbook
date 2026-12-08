@@ -1,6 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
+import { resolveRouterPath } from '../utils/paths';
 
 @customElement('recipe-list')
 export class RecipeList extends LitElement {
@@ -100,7 +101,7 @@ export class RecipeList extends LitElement {
   }
 
   handleRecipeClick(recipeId: string) {
-    window.location.href = `/recipe/${recipeId}`;
+    window.location.href = resolveRouterPath(`recipe/${recipeId}`);
   }
 
   render() {

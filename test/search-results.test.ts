@@ -96,3 +96,25 @@ describe('search-results', () => {
     expect(cards(el)).toHaveLength(0);
   });
 });
+
+describe('search-results served from a folder', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubEnv('BASE_URL', '/pwa-nc-cookbook/');
+    configureApi();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetDom();
+  });
+
+  it('links each recipe under the folder', async () => {
+    mockFetch({
+      [SEARCH_URL]: () => jsonResponse([{ id: '1', name: 'Tomato Soup' }, { id: '2', name: 'Onion Soup' }]),
+    });
+    const el = await mount<SearchResults>('search-results', { query: 'soup' });
+    await vi.waitFor(() => expect(cards(el)).toHaveLength(2));
+
+    expect(cards(el).map((c) => c.href)).toEqual(['/pwa-nc-cookbook/recipe/1', '/pwa-nc-cookbook/recipe/2']);
+  });
+});

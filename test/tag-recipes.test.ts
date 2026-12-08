@@ -99,3 +99,30 @@ describe('tag-recipes', () => {
     expect(cards(el)).toHaveLength(0);
   });
 });
+
+describe('tag-recipes served from a folder', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.stubEnv('BASE_URL', '/pwa-nc-cookbook/');
+    configureApi();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetDom();
+  });
+
+  it('links each recipe under the folder', async () => {
+    mockFetch({
+      [TAG_URL]: () =>
+        jsonResponse([
+          { id: '1', name: 'Toast', dateCreated: '2024-01-02T10:00:00Z', dateModified: '2024-01-02T10:00:00Z' },
+          { id: '2', name: 'Salad', dateCreated: '2024-01-02T10:00:00Z', dateModified: '2024-01-02T10:00:00Z' },
+        ]),
+    });
+    const el = await mount<TagRecipes>('tag-recipes', { tag: 'easy' });
+    await vi.waitFor(() => expect(cards(el)).toHaveLength(2));
+
+    expect(cards(el).map((c) => c.href)).toEqual(['/pwa-nc-cookbook/recipe/1', '/pwa-nc-cookbook/recipe/2']);
+  });
+});

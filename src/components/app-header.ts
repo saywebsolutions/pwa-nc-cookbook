@@ -1,6 +1,7 @@
 import { LitElement, html, css } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
+import { resolveRouterPath } from '../utils/paths';
 
 import '@shoelace-style/shoelace/dist/components/button/button.js';
 import '@shoelace-style/shoelace/dist/components/icon/icon.js';
@@ -168,7 +169,7 @@ export class AppHeader extends LitElement {
     const input = e.target as HTMLInputElement;
     if (e.key === 'Enter' && input.value.trim()) {
       const query = encodeURIComponent(input.value.trim());
-      window.location.href = `/search/${query}`;
+      window.location.href = resolveRouterPath(`search/${query}`);
       const dialog = this.shadowRoot?.querySelector('sl-dialog[label="Search Recipes"]');
       if (dialog) {
         (dialog as any).hide();
@@ -180,7 +181,7 @@ export class AppHeader extends LitElement {
     return html`
       <header>
         <div class="left-section">
-          <a href="/" class="home-link">
+          <a href=${resolveRouterPath()} class="home-link">
             <sl-icon name="house"></sl-icon>
           </a>
           <div class="status ${this.connectionStatus}">
@@ -200,7 +201,7 @@ export class AppHeader extends LitElement {
           <sl-icon
             name="plus-lg"
             class="search-icon"
-            @click=${() => window.location.href = '/create'}
+            @click=${() => window.location.href = resolveRouterPath('create')}
           ></sl-icon>
           <sl-icon
             name="search"

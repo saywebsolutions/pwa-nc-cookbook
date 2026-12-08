@@ -1,9 +1,9 @@
 {
-  "id": "/",
-  "scope": "/",
+  "id": "./",
+  "scope": "./",
   "name": "pwa-nc-cookbook",
   "display": "standalone",
-  "start_url": "/",
+  "start_url": "./",
   "short_name": "starter",
   "theme_color": "#E1477E",
   "description": "This is a pwa-nc-cookbook app",
@@ -57,7 +57,7 @@
       "name": "Open About",
       "short_name": "About",
       "description": "Open the about page",
-      "url": "/about",
+      "url": "about",
       "icons": [{ "src": "assets/icons/192x192.png", "sizes": "192x192" }]
     }
   ],

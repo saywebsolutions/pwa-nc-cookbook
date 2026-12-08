@@ -1,6 +1,7 @@
 import { LitElement, css, html } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
+import { resolveRouterPath } from '../utils/paths';
 
 @customElement('tag-recipes')
 export class TagRecipes extends LitElement {
@@ -109,7 +110,7 @@ export class TagRecipes extends LitElement {
           <p>No recipes found with this tag</p>
         ` : html`
           ${this.recipes.map(recipe => html`
-            <a href="/recipe/${recipe.id}" class="recipe-card">
+            <a href=${resolveRouterPath(`recipe/${recipe.id}`)} class="recipe-card">
               <h3>${recipe.name}</h3>
               <div class="recipe-meta">
                 Added ${this.formatDate(recipe.dateCreated)}
