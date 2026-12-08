@@ -5,6 +5,7 @@ import { SETTINGS_PROMPT_TEXT } from '../src/components/settings-prompt';
 import {
   API_URL,
   TOKEN,
+  USERNAME,
   clearApi,
   configureApi,
   findCall,
@@ -150,8 +151,8 @@ describe('search-results without settings', () => {
     expect(text(el)).not.toContain('Failed to search recipes');
   });
 
-  it('shows the settings prompt when only the token is missing', async () => {
-    configureApi(API_URL, '');
+  it('shows the settings prompt when the app password is missing', async () => {
+    configureApi(API_URL, USERNAME, '');
     const fetchMock = mockFetch({});
     const el = await mount<SearchResults>('search-results', { query: 'soup' });
     await el.updateComplete;

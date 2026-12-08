@@ -67,6 +67,11 @@ export class AppHeader extends LitElement {
       gap: 1rem;
       margin-bottom: 1rem;
     }
+    .help {
+      margin: 0;
+      font-size: var(--sl-font-size-small);
+      color: var(--sl-color-neutral-600);
+    }
     .settings-icon {
       color: var(--sl-color-neutral-600);
       cursor: pointer;
@@ -131,13 +136,15 @@ export class AppHeader extends LitElement {
   }
 
   handleApiUrlChange(e: any) {
-    const url = e.target.value;
-    ApiConfig.save(url, ApiConfig.apiToken);
+    ApiConfig.saveUrl(e.target.value);
   }
 
-  handleApiTokenChange(e: any) {
-    const token = e.target.value;
-    ApiConfig.save(ApiConfig.apiUrl, token);
+  handleUsernameChange(e: any) {
+    ApiConfig.saveCredentials(e.target.value, ApiConfig.appPassword);
+  }
+
+  handleAppPasswordChange(e: any) {
+    ApiConfig.saveCredentials(ApiConfig.username, e.target.value);
   }
 
   async saveConfiguration() {
@@ -232,21 +239,31 @@ export class AppHeader extends LitElement {
       <sl-dialog label="Nextcloud Cookbook Settings" class="dialog-overview">
         <div class="input-group">
           <sl-input
-            label="Nextcloud Cookbook API URL"
+            label="Cookbook address"
             type="url"
             .value="${ApiConfig.apiUrl}"
             @sl-input="${this.handleApiUrlChange}"
-            placeholder="https://your-nextcloud.com/apps/cookbook/api"
+            placeholder="https://cloud.example.com/apps/cookbook"
           ></sl-input>
 
           <sl-input
-            label="API Auth Token"
+            label="Username"
+            autocomplete="username"
+            .value="${ApiConfig.username}"
+            @sl-input="${this.handleUsernameChange}"
+          ></sl-input>
+
+          <sl-input
+            label="App password"
             type="password"
-            .value="${ApiConfig.apiToken}"
-            @sl-input="${this.handleApiTokenChange}"
-            placeholder="Enter your API token"
+            autocomplete="current-password"
+            .value="${ApiConfig.appPassword}"
+            @sl-input="${this.handleAppPasswordChange}"
           ></sl-input>
         </div>
+        <p class="help">
+          Make an app password in Nextcloud under Personal settings &gt; Security &gt; Devices &amp; sessions.
+        </p>
 
         <sl-button slot="footer" variant="primary" @click=${this.saveConfiguration}>
           Save

@@ -5,6 +5,8 @@ import { SETTINGS_PROMPT_TEXT } from '../src/components/settings-prompt';
 import {
   API_URL,
   TOKEN,
+  USERNAME,
+  APP_PASSWORD,
   clearApi,
   configureApi,
   findCall,
@@ -158,10 +160,11 @@ describe('tag-recipes without settings', () => {
   });
 
   it.each([
-    ['address', '', TOKEN],
-    ['token', API_URL, ''],
-  ])('shows the settings prompt when only the %s is missing', async (_name, url, token) => {
-    configureApi(url, token);
+    ['address', '', USERNAME, APP_PASSWORD],
+    ['username', API_URL, '', APP_PASSWORD],
+    ['app password', API_URL, USERNAME, ''],
+  ])('shows the settings prompt when only the %s is missing', async (_name, url, username, appPassword) => {
+    configureApi(url, username, appPassword);
     const fetchMock = mockFetch({});
     const el = await mount<TagRecipes>('tag-recipes', { tag: 'easy' });
     await el.updateComplete;
