@@ -2,6 +2,7 @@ import { LitElement, css, html } from 'lit';
 import { property, customElement } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
 import { resolveRouterPath } from '../utils/paths';
+import { SETTINGS_PROMPT_TEXT } from './settings-prompt';
 
 @customElement('recipe-list')
 export class RecipeList extends LitElement {
@@ -109,7 +110,7 @@ export class RecipeList extends LitElement {
       return html`
         <div class="setup-prompt">
           <h2>Welcome to Nextcloud Cookbook</h2>
-          <p>Please configure your API credentials in settings to get started.</p>
+          <p>${SETTINGS_PROMPT_TEXT}</p>
         </div>
       `;
     }

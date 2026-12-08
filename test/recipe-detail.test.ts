@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/pages/recipe-detail';
 import type { RecipeDetail } from '../src/pages/recipe-detail';
+import { SETTINGS_PROMPT_TEXT } from '../src/components/settings-prompt';
 import {
   API_URL,
   TOKEN,
+  clearApi,
   configureApi,
   findCall,
   headersOf,
@@ -181,5 +183,29 @@ describe('recipe-detail served from a folder', () => {
       '/pwa-nc-cookbook/tag/tomato',
       '/pwa-nc-cookbook/tag/easy',
     ]);
+  });
+});
+
+describe('recipe-detail without settings', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    clearApi();
+    stubObjectUrls();
+  });
+  afterEach(resetDom);
+
+  it('requests neither the recipe nor the image and shows the settings prompt', async () => {
+    const fetchMock = mockFetch({
+      [RECIPE_URL]: () => jsonResponse(RECIPE),
+      [IMAGE_URL]: () => imageResponse(),
+    });
+    const el = await mount<RecipeDetail>('recipe-detail', { recipeId: '42' });
+    await el.updateComplete;
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(shadow(el).querySelector('.setup-prompt')?.textContent?.trim()).toBe(SETTINGS_PROMPT_TEXT);
+    expect(shadow(el).querySelector('sl-spinner')).toBeNull();
+    expect(text(el)).not.toContain('Failed to load recipe');
   });
 });

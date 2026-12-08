@@ -1,7 +1,8 @@
 import { LitElement, css, html } from 'lit';
-import { property, customElement } from 'lit/decorators.js';
+import { property, customElement, state } from 'lit/decorators.js';
 import { ApiConfig } from '../utils/api-config';
 import { resolveRouterPath } from '../utils/paths';
+import { settingsPrompt, settingsPromptStyles } from '../components/settings-prompt';
 
 @customElement('recipe-detail')
 export class RecipeDetail extends LitElement {
@@ -10,8 +11,9 @@ export class RecipeDetail extends LitElement {
   @property() imageUrl: string | null = null;
   @property() isLoading = true;
   @property() error = '';
+  @state() configured = false;
 
-  static styles = css`
+  static styles = [settingsPromptStyles, css`
     :host {
       display: block;
     }
@@ -73,10 +75,19 @@ export class RecipeDetail extends LitElement {
     .instructions li {
       margin-bottom: 1rem;
     }
-  `;
+  `];
+
+  connectedCallback() {
+    super.connectedCallback();
+    ApiConfig.load();
+    this.configured = ApiConfig.isConfigured();
+  }
 
   async firstUpdated() {
-    await ApiConfig.load();  // Wait for config to load
+    if (!this.configured) {
+      this.isLoading = false;
+      return;
+    }
     await this.fetchRecipe();
   }
 
@@ -125,9 +136,7 @@ export class RecipeDetail extends LitElement {
   render() {
     return html`
       <main>
-        ${!ApiConfig.apiUrl || !ApiConfig.apiToken ? html`
-          <p>Please configure API settings first</p>
-        ` : this.isLoading ? html`
+        ${!this.configured ? settingsPrompt() : this.isLoading ? html`
           <sl-spinner></sl-spinner>
         ` : this.error ? html`
           <p>${this.error}</p>

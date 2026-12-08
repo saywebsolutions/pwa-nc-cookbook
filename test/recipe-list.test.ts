@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../src/components/recipe-list';
 import type { RecipeList } from '../src/components/recipe-list';
+import { SETTINGS_PROMPT_TEXT } from '../src/components/settings-prompt';
 import {
   API_URL,
   TOKEN,
+  clearApi,
   configureApi,
   findCall,
   headersOf,
@@ -178,5 +180,23 @@ describe('recipe-list served from a folder', () => {
     (shadow(el).querySelector('sl-card') as HTMLElement).click();
 
     expect(location.href).toBe('/pwa-nc-cookbook/recipe/1');
+  });
+});
+
+describe('recipe-list without settings', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    clearApi();
+  });
+  afterEach(resetDom);
+
+  it('shows the welcome heading and the shared settings prompt and calls no server', async () => {
+    const fetchMock = mockFetch({});
+    const el = await mount<RecipeList>('recipe-list');
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(shadow(el).querySelector('.setup-prompt h2')?.textContent).toBe('Welcome to Nextcloud Cookbook');
+    expect(shadow(el).querySelector('.setup-prompt p')?.textContent).toBe(SETTINGS_PROMPT_TEXT);
+    expect(SETTINGS_PROMPT_TEXT).toBe('Please configure your API credentials in settings to get started.');
   });
 });
