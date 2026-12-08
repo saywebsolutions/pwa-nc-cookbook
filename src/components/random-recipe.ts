@@ -162,12 +162,14 @@ export class RandomRecipe extends LitElement {
       let candidates = recipes;
       if (wanted.length > 0) {
         const saved = loadIngredientStore();
-        // Details are read only for recipes that are new, changed, or have no change date to compare.
+        // Details are read only for recipes that are new or whose change date differs from the saved one
+        // (a missing date is saved as '' and compared like any other value).
         const stale = recipes.filter(r => {
-          const modified = dateModifiedOf(r);
-          return modified === '' || saved[recipeIdOf(r)]?.dateModified !== modified;
+          const entry = saved[recipeIdOf(r)];
+          return !entry || entry.dateModified !== dateModifiedOf(r);
         });
-        const details = await Promise.all(
+        // A failed read leaves only that recipe out of this press; it is read again next press.
+        const details = await Promise.allSettled(
           stale.map(r => getJson(`${ApiConfig.apiUrl}/api/v1/recipes/${encodeURIComponent(recipeIdOf(r))}`))
         );
 
@@ -178,10 +180,17 @@ export class RandomRecipe extends LitElement {
           if (saved[id]) store[id] = saved[id];
         }
         stale.forEach((r, i) => {
-          store[recipeIdOf(r)] = {
-            dateModified: dateModifiedOf(r),
-            ingredients: stringLines(details[i]?.recipeIngredient),
-          };
+          const id = recipeIdOf(r);
+          const result = details[i];
+          if (result.status === 'fulfilled') {
+            store[id] = {
+              dateModified: dateModifiedOf(r),
+              ingredients: stringLines(result.value?.recipeIngredient),
+            };
+          } else {
+            console.error(`Random recipe: could not read recipe ${id}:`, result.reason);
+            delete store[id];
+          }
         });
         saveIngredientStore(store);
 
