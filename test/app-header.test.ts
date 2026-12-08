@@ -109,3 +109,40 @@ describe('app-header checkConnection (version check)', () => {
     expect(fetchMock.mock.calls.some(([input]) => String(input).endsWith('/api/version'))).toBe(false);
   });
 });
+
+describe('app-header served from a folder', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubEnv('BASE_URL', '/pwa-nc-cookbook/');
+    clearApi();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetDom();
+  });
+
+  it('links home to the folder', async () => {
+    const el = await mount<AppHeader>('app-header');
+    expect(shadow(el).querySelector('a.home-link')?.getAttribute('href')).toBe('/pwa-nc-cookbook/');
+  });
+
+  it('opens create under the folder', async () => {
+    const el = await mount<AppHeader>('app-header');
+    const location = { href: '' };
+    vi.stubGlobal('location', location);
+    (shadow(el).querySelector('sl-icon[name="plus-lg"]') as HTMLElement).click();
+
+    expect(location.href).toBe('/pwa-nc-cookbook/create');
+  });
+
+  it('searches under the folder', async () => {
+    const el = await mount<AppHeader>('app-header');
+    const location = { href: '' };
+    vi.stubGlobal('location', location);
+    const input = shadow(el).querySelector('sl-dialog[label="Search Recipes"] sl-input') as HTMLInputElement;
+    input.value = 'tomato soup';
+    input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' }));
+
+    expect(location.href).toBe('/pwa-nc-cookbook/search/tomato%20soup');
+  });
+});

@@ -18,7 +18,9 @@ import './pages/search-results';
 import './pages/tag-recipes';
 import './pages/recipe-create.js';
 
-const baseURL: string = (import.meta as any).env.BASE_URL;
+import { resolveRouterPath } from './utils/paths';
+
+export { resolveRouterPath };
 
 // The router hands over path segments still encoded ("tomato%20soup").
 // Decode them once here so pages get plain text and encode it once themselves.
@@ -62,37 +64,24 @@ export const router = new Router({
         render: ({ params }) => baseLayout(html`<recipe-detail .recipeId=${params.id}></recipe-detail>`)
       },
       {
-        path: '/search/:query',
+        path: resolveRouterPath('search/:query'),
         title: 'Search',
         render: ({ params }) => baseLayout(html`<search-results .query=${decodeParam(params.query)}></search-results>`)
       },
       {
-        path: '/category/:category',
+        path: resolveRouterPath('category/:category'),
         title: 'Category',
         render: ({ params }) => baseLayout(html`<search-results .query=${`category:${decodeParam(params.category)}`}></search-results>`)
       },
       {
-        path: '/tag/:tag',
+        path: resolveRouterPath('tag/:tag'),
         title: 'Tag',
         render: ({ params }) => baseLayout(html`<tag-recipes .tag=${decodeParam(params.tag)}></tag-recipes>`)
       },
       {
-        path: '/create',
+        path: resolveRouterPath('create'),
         title: 'Create Recipe',
         render: () => baseLayout(html`<recipe-create></recipe-create>`)
       }
     ]
   });
-
-  // This function will resolve a path with whatever Base URL was passed to the vite build process.
-  // Use of this function throughout the starter is not required, but highly recommended, especially if you plan to use GitHub Pages to deploy.
-  // If no arg is passed to this function, it will return the base URL.
-
-  export function resolveRouterPath(unresolvedPath?: string) {
-    var resolvedPath = baseURL;
-    if(unresolvedPath) {
-      resolvedPath = resolvedPath + unresolvedPath;
-    }
-
-    return resolvedPath;
-  }

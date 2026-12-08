@@ -156,3 +156,30 @@ describe('recipe-detail', () => {
     });
   });
 });
+
+describe('recipe-detail served from a folder', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.stubEnv('BASE_URL', '/pwa-nc-cookbook/');
+    configureApi();
+    stubObjectUrls();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetDom();
+  });
+
+  it('links the category and tags under the folder', async () => {
+    mockFetch({ [RECIPE_URL]: () => jsonResponse({ ...RECIPE, recipeCategory: 'Main dishes' }) });
+    const el = await mount<RecipeDetail>('recipe-detail', { recipeId: '42' });
+    await vi.waitFor(() => expect(shadow(el).querySelector('h1')?.textContent).toBe('Tomato Soup'));
+
+    const links = [...shadow(el).querySelectorAll('.recipe-tags a')].map((a) => a.getAttribute('href'));
+    expect(links).toEqual([
+      '/pwa-nc-cookbook/category/Main%20dishes',
+      '/pwa-nc-cookbook/tag/tomato',
+      '/pwa-nc-cookbook/tag/easy',
+    ]);
+  });
+});
